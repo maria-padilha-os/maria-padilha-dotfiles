@@ -114,7 +114,7 @@ local mterm = function (pos, id, cmd)
       opts.float_opts = { width = 0.75, height = 0.66, col = 0.25 }
     elseif id == "3" then
       opts.float_opts = { width = 0.49, height = 1.0, col = 0.5 }
-    elseif id == "4" then
+    elseif id == "4" or id == "dsh" then
       opts.float_opts = free_area_float()
     end
 
@@ -171,7 +171,7 @@ local dsh_tui = function ()
   return "(DSH_TUI_THEME=padilha:dynamic dsh --profile dsh-tui --continue . || DSH_TUI_THEME=padilha:dynamic dsh --profile dsh-tui .); exit"
 end
 
-map("n", "<leader>ld", mterm("float", "4", dsh_tui), { desc = "dsh-tui"  })
+map("n", "<leader>ld", mterm("float", "dsh", dsh_tui), { desc = "dsh-tui"  })
 map("n", "<leader>lq", mterm("float", "4", "qwen && exit"     ), { desc = "quencode"   })
 
 -- cli apps
