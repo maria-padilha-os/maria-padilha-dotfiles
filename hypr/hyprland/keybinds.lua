@@ -194,6 +194,9 @@ create_bind("XF86Calculator", hl.dsp.exec_cmd("galculator"))
 -- Invoke the shell IPC directly so the binding survives shell restarts even
 -- when Quickshell's global-shortcut registration id changes.
 create_bind(vars.kbAssistant, hl.dsp.exec_cmd("qs -c caelestia ipc call drawers toggle assistant"))
+-- Development/test only: fire the same Maria notification the assistant uses
+-- when a reply finishes while the drawer is closed.
+create_bind("SUPER + SHIFT + N", hl.dsp.global("caelestia:assistantNotifyTest"))
 create_bind(vars.kbScreenshot, hl.dsp.exec_cmd("padilha-shot"), locked)
 create_bind(vars.kbScreenshotFreeze, hl.dsp.global("caelestia:screenshotFreeze"))
 create_bind(vars.kbScreenshotRegion, hl.dsp.global("caelestia:screenshot"))
