@@ -179,21 +179,16 @@ end
 -- NvChad 2.5's term.toggle silently failed to create the dsh buffer here.
 -- Own the float directly so the shortcut always starts a real terminal.
 local dsh_win = nil
-local function toggle_dsh()
-  if dsh_win and vim.api.nvim_win_is_valid(dsh_win) then
-    vim.api.nvim_win_close(dsh_win, true)
-    dsh_win = nil
-    return
-  end
+local dsh_buf = nil
 
+local function open_dsh_window(buf)
   local geo = free_area_float()
   local cols, lines = vim.o.columns, vim.o.lines
   local width = math.max(1, math.ceil(geo.width * cols))
   local height = math.max(1, math.ceil(geo.height * lines))
   local row = math.ceil(geo.row * lines)
   local col = math.ceil(geo.col * cols)
-  local buf = vim.api.nvim_create_buf(false, true)
-  local win = vim.api.nvim_open_win(buf, true, {
+  return vim.api.nvim_open_win(buf, true, {
     relative = "editor",
     width = width,
     height = height,
@@ -202,6 +197,26 @@ local function toggle_dsh()
     style = "minimal",
     border = "none",
   })
+end
+
+local function toggle_dsh()
+  if dsh_win and vim.api.nvim_win_is_valid(dsh_win) then
+    vim.api.nvim_win_close(dsh_win, true)
+    dsh_win = nil
+    return
+  end
+
+  -- Reopen the existing terminal instead of spawning a second dsh after a
+  -- hide. The terminal job stays alive while its window is closed.
+  if dsh_buf and vim.api.nvim_buf_is_valid(dsh_buf) then
+    dsh_win = open_dsh_window(dsh_buf)
+    vim.cmd("startinsert")
+    return
+  end
+
+  local buf = vim.api.nvim_create_buf(false, true)
+  dsh_buf = buf
+  local win = open_dsh_window(buf)
   dsh_win = win
 
   local shell = vim.fn.exepath "zsh"
@@ -215,6 +230,9 @@ local function toggle_dsh()
         if dsh_win == win then
           dsh_win = nil
         end
+        if dsh_buf == buf then
+          dsh_buf = nil
+        end
       end)
     end,
   })
@@ -222,6 +240,18 @@ local function toggle_dsh()
 end
 
 map("n", "<leader>ld", toggle_dsh, { desc = "dsh-tui"  })
+
+-- Alt+h inside the dsh float must hide it and return to the file window,
+-- not toggle the unrelated generic terminal (id 4).
+local default_alt_h = mterm("float", "4")
+map({ "n", "t", "i" }, "<A-h>", function()
+  if dsh_win and vim.api.nvim_win_is_valid(dsh_win) and vim.api.nvim_get_current_win() == dsh_win then
+    vim.api.nvim_win_close(dsh_win, true)
+    dsh_win = nil
+  else
+    default_alt_h()
+  end
+end, { desc = "Term toggle hf / hide dsh" })
 map("n", "<leader>lq", mterm("float", "4", "qwen && exit"     ), { desc = "quencode"   })
 
 -- cli apps
