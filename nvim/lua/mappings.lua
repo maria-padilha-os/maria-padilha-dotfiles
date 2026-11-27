@@ -245,13 +245,19 @@ map("n", "<leader>ld", toggle_dsh, { desc = "dsh-tui"  })
 -- not toggle the unrelated generic terminal (id 4).
 local default_alt_h = mterm("float", "4")
 map({ "n", "t", "i" }, "<A-h>", function()
-  if dsh_win and vim.api.nvim_win_is_valid(dsh_win) and vim.api.nvim_get_current_win() == dsh_win then
-    vim.api.nvim_win_close(dsh_win, true)
-    dsh_win = nil
+  if dsh_win and vim.api.nvim_win_is_valid(dsh_win) then
+    if vim.api.nvim_get_current_win() == dsh_win then
+      vim.api.nvim_win_close(dsh_win, true)
+      dsh_win = nil
+    else
+      vim.api.nvim_set_current_win(dsh_win)
+    end
+  elseif dsh_buf and vim.api.nvim_buf_is_valid(dsh_buf) then
+    toggle_dsh()
   else
     default_alt_h()
   end
-end, { desc = "Term toggle hf / hide dsh" })
+end, { desc = "Toggle / hide dsh-tui" })
 map("n", "<leader>lq", mterm("float", "4", "qwen && exit"     ), { desc = "quencode"   })
 
 -- cli apps
