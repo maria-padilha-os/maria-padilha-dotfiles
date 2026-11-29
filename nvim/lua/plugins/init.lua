@@ -2,12 +2,14 @@ return {
 
   {
     "stevearc/conform.nvim",
+    lazy = false,
     -- event = 'BufWritePre', -- uncomment for format on save
     opts = require "configs.conform",
   },
 
   {
     "neovim/nvim-lspconfig",
+    lazy = false,
     config = function()
       require "configs.lspconfig"
     end,
@@ -44,6 +46,7 @@ return {
         "html", "css",
         "glsl",
         "rust",
+        "elixir", "heex", "eex",
       },
 
       highlight = {
