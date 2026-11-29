@@ -166,14 +166,15 @@ local dsh_tui = function ()
     local found = table.concat(lines, "\n"):match('"mode"%s*:%s*"([^"]+)"')
     if found == "dark" then mode = "dark" end
   end
-  -- Nvim's terminal does not always inherit ~/.local/bin in PATH, even though
-  -- an interactive shell does. Resolve the binary explicitly.
-  local dsh = vim.fn.exepath "dsh"
-  if dsh == "" then dsh = vim.fs.normalize "~/.local/bin/dsh" end
+  -- Nvim's terminal does not always inherit ~/.local/bin in PATH, and a
+  -- non-interactive zsh does not load .zshrc. Use the wrapper that reads the
+  -- assistant key from ai.lua and then boots the TUI profile.
+  local dsh = vim.fn.exepath "dsh-tui"
+  if dsh == "" then dsh = vim.fs.normalize "~/.local/bin/dsh-tui" end
   dsh = vim.fn.shellescape(dsh)
-  -- --continue resumes this directory's latest session; the fallback keeps a
-  -- first launch (no session yet) from leaving a dead terminal.
-  return "(DSH_TUI_THEME=padilha:dynamic " .. dsh .. " --profile dsh-tui --continue . || DSH_TUI_THEME=padilha:dynamic " .. dsh .. " --profile dsh-tui .); exit"
+  -- Start a fresh dsh-tui: do not pass --continue. Choose an existing session
+  -- explicitly inside the TUI with /resume.
+  return "DSH_TUI_THEME=padilha:dynamic " .. dsh .. " ."
 end
 
 -- NvChad 2.5's term.toggle silently failed to create the dsh buffer here.
