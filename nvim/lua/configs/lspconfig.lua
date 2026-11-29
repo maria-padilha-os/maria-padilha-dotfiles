@@ -11,7 +11,7 @@ vim.lsp.config("elixirls", {
   root_markers = { "mix.exs", ".git" },
   settings = {
     elixirLS = {
-      dialyzerEnabled = false,
+      dialyzerEnabled = true,
       fetchDeps = false,
       suggestSpecs = true,
       signatureAfterFunctionName = true,
