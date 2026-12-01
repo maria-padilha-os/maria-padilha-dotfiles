@@ -159,6 +159,37 @@ map({ "n", "t", "i" },      "<A-:>", mterm("vsp",   "v"),                       
 -- terminal does not answer, so DSH falls back to its dark palette and its
 -- light text disappears on the light wallpaper surface. Select the matching
 -- built-in theme explicitly from the current caelestia mode.
+local function default_dsh_session()
+  local home = vim.fn.expand "~"
+  local cwd = vim.fn.getcwd()
+  local rel = cwd:gsub("^" .. vim.pesc(home .. "/Códigos/"), "")
+  local project = rel:match "^([^/]+)" or vim.fn.fnamemodify(cwd, ":t")
+  local candidates = { project .. "_default-session" }
+  if project == "numeric-lua" then
+    local sub = rel:match "^numeric%-lua/([^/]+)"
+    if sub then
+      table.insert(candidates, 1, sub .. "_default-session")
+    end
+  end
+
+  local ok, lines = pcall(vim.fn.readfile, home .. "/.dsh-tui/session-index.json")
+  if not ok then
+    return nil
+  end
+  local decoded_ok, data = pcall(vim.json.decode, table.concat(lines, "\n"))
+  if not decoded_ok or type(data) ~= "table" then
+    return nil
+  end
+  for _, title in ipairs(candidates) do
+    for id, entry in pairs(data.entries or {}) do
+      if entry.derived and entry.derived.title == title then
+        return id
+      end
+    end
+  end
+  return nil
+end
+
 local dsh_tui = function ()
   local mode = "light"
   local ok, lines = pcall(vim.fn.readfile, vim.fs.normalize "~/.local/state/caelestia/scheme.json")
@@ -172,8 +203,11 @@ local dsh_tui = function ()
   local dsh = vim.fn.exepath "dsh-tui"
   if dsh == "" then dsh = vim.fs.normalize "~/.local/bin/dsh-tui" end
   dsh = vim.fn.shellescape(dsh)
-  -- Start a fresh dsh-tui: do not pass --continue. Choose an existing session
-  -- explicitly inside the TUI with /resume.
+  local session = default_dsh_session()
+  if session then
+    return "DSH_TUI_THEME=padilha:dynamic " .. dsh .. " --resume " .. vim.fn.shellescape(session)
+  end
+  -- No matching default session: open a clean TUI and choose with /resume.
   return "DSH_TUI_THEME=padilha:dynamic " .. dsh .. " ."
 end
 
