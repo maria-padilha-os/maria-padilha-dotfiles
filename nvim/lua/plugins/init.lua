@@ -21,6 +21,14 @@ return {
     "nvim-tree/nvim-tree.lua",
     opts = {
       view = { preserve_window_proportions = false },
+      -- Keep the tree where it is. Opening a buffer or moving the cursor must
+      -- not expand folders, select the file, or change the tree root.
+      update_focused_file = {
+        enable = false,
+        update_root = false,
+      },
+      sync_root_with_cwd = false,
+      respect_buf_cwd = false,
       git = {
         ignore = false,
       },
