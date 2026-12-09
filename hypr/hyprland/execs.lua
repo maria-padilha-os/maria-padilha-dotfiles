@@ -62,9 +62,9 @@ hl.on("hyprland.start", function()
     -- Day/night brightness; a manual change holds for four hours.
     hl.exec_cmd(padilha_bin("padilha-brightness"))
 
-    -- Start shell. The wrapper compiles init.lua into caelestia/shell.json
-    -- first, so the generated config is what it reads.
-    hl.exec_cmd(padilha_bin("padilha-session"))
+    -- The shell is started by padilha-shell.service. Do not also launch
+    -- padilha-session here: it execs `qs -d`, which creates a second
+    -- Quickshell instance and reserves another 60 px on the left edge.
 
     -- Keep the shell alive if it crashes; logs to
     -- ~/.local/state/padilha/shell-watch.log (legacy ~/.local/state/lilith/

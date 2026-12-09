@@ -1,3 +1,14 @@
+local function monitor_base()
+    local active = hl.get_active_monitor()
+    if not active then return 0 end
+    for index, monitor in ipairs(hl.get_monitors()) do
+        if monitor.name == active.name then
+            return (index - 1) * 10
+        end
+    end
+    return 0
+end
+
 local function wsaction(action, range, i)
     return function()
         local activews = hl.get_active_workspace()
@@ -10,7 +21,13 @@ local function wsaction(action, range, i)
         end
 
         local slot  = (id - 1) % 10 + 1
-        local z     = range == "group" and ((i - 1) * 10 + slot) or (math.floor((id - 1) / 10) * 10 + i)
+        local z
+        if range == "group" then
+            z = (i - 1) * 10 + slot
+        else
+            -- Direct numbers address the current monitor's own 1-10 block.
+            z = monitor_base() + i
+        end
 
         if action == "move" then
             return hl.dispatch(hl.dsp.window.move({ workspace = z }))
@@ -19,6 +36,38 @@ local function wsaction(action, range, i)
         else
             return hl.dispatch(hl.dsp.focus({ workspace = z }))
         end
+    end
+end
+
+local function step_workspace(delta)
+    return function()
+        local activews = hl.get_active_workspace()
+        if not activews then return end
+        local base = monitor_base()
+        local id = activews.id
+        if type(id) ~= "number" or id <= base or id > base + 10 then
+            -- Migrate a workspace left outside the monitor's block to its
+            -- first local slot instead of skipping to the second one.
+            return hl.dispatch(hl.dsp.focus({ workspace = base + 1 }))
+        end
+        local slot = id - base
+        local target = base + ((slot - 1 + delta) % 10) + 1
+        return hl.dispatch(hl.dsp.focus({ workspace = target }))
+    end
+end
+
+local function step_move_workspace(delta)
+    return function()
+        local activews = hl.get_active_workspace()
+        if not activews then return end
+        local base = monitor_base()
+        local id = activews.id
+        if type(id) ~= "number" or id <= base or id > base + 10 then
+            return hl.dispatch(hl.dsp.window.move({ workspace = base + 1 }))
+        end
+        local slot = id - base
+        local target = base + ((slot - 1 + delta) % 10) + 1
+        return hl.dispatch(hl.dsp.window.move({ workspace = target }))
     end
 end
 
@@ -312,6 +361,8 @@ return {
     resize_by_screen     = resize_by_screen,
     resize_active_window = resize_active_window,
     wsaction             = wsaction,
+    step_workspace       = step_workspace,
+    step_move_workspace  = step_move_workspace,
     move_window_prev     = move_window_prev,
     move_actions         = move_actions,
     toggle               = toggle,

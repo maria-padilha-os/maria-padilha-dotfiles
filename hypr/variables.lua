@@ -75,8 +75,8 @@ return {
     kbMoveWinFromWsSpecial     = "CTRL + SUPER + SHIFT + J",
     kbMoveWinToWsNext          = { "SUPER + ALT + mouse_down", "SUPER + ALT + Page_Down", "CTRL + SUPER + SHIFT + L" },
     kbMoveWinToWsPrev          = { "SUPER + ALT + mouse_up", "SUPER + ALT + Page_Up", "CTRL + SUPER + SHIFT + H" },
-    kbNextWs                   = { "SUPER + mouse_down", "SUPER + ALT + L", "SUPER + Page_Down" },
-    kbPrevWs                   = { "SUPER + mouse_up", "SUPER + ALT + H", "SUPER + Page_Up" },
+    kbNextWs                   = { "SUPER + mouse_down", "SUPER + L", "SUPER + Page_Down" },
+    kbPrevWs                   = { "SUPER + mouse_up", "SUPER + H", "SUPER + Page_Up" },
     kbNextWsGroup              = "CTRL + SUPER + mouse_down",
     kbPrevWsGroup              = "CTRL + SUPER + mouse_up",
 

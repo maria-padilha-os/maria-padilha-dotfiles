@@ -210,6 +210,14 @@ create_tag(todo_app_tag, { workspace = "special:todo" })
 hl.workspace_rule({ workspace = "w[tv1]s[false]", gaps_out = vars.singleWindowGapsOut })
 hl.workspace_rule({ workspace = "f[1]s[false]", gaps_out = vars.singleWindowGapsOut })
 
+-- Each monitor owns a 1-10 block. The active monitor's H/L and direct numbers
+-- stay inside that block instead of jumping to the other display.
+for index, monitor in ipairs(hl.get_monitors()) do
+    for slot = 1, 10 do
+        hl.workspace_rule({ workspace = tostring((index - 1) * 10 + slot), monitor = monitor.name })
+    end
+end
+
 
 ---------------------
 ---- Layer rules ----

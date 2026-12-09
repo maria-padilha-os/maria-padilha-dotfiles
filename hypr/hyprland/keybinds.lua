@@ -98,13 +98,13 @@ for i = 1, 10 do
     create_bind(extend_keybind(vars.kbMoveWinToWsSilent, key), fn.wsaction("move_silent", "", i))
 end
 
--- Go to workspace -1/+1
-create_bind(vars.kbPrevWs, hl.dsp.focus({ workspace = "-1" }), repeating_unless_mouse)
-create_bind(vars.kbNextWs, hl.dsp.focus({ workspace = "+1" }), repeating_unless_mouse)
+-- Workspaces live in a 1-10 block per monitor. H/L step inside that block.
+create_bind(vars.kbPrevWs, fn.step_workspace(-1), repeating_unless_mouse)
+create_bind(vars.kbNextWs, fn.step_workspace(1), repeating_unless_mouse)
 
--- Monitors: SUPER+ALT+j/k. Workspaces are SUPER+ALT+h/l via kbPrevWs/kbNextWs.
-create_bind("SUPER + ALT + K", hl.dsp.focus({ monitor = "-1" }), repeating_unless_mouse)
-create_bind("SUPER + ALT + J", hl.dsp.focus({ monitor = "+1" }), repeating_unless_mouse)
+-- Monitors: J/K; workspace H/L; windows: SUPER+ALT+H/J/K/L.
+create_bind("SUPER + K", hl.dsp.focus({ monitor = "-1" }), repeating_unless_mouse)
+create_bind("SUPER + J", hl.dsp.focus({ monitor = "+1" }), repeating_unless_mouse)
 
 -- Move the active window across workspaces and monitors.
 create_bind("SUPER + ALT + SHIFT + H", fn.move_window_prev(), repeating_unless_mouse)
@@ -133,9 +133,9 @@ create_bind(vars.kbToggleGroup, hl.dsp.group.toggle())
 create_bind(vars.kbUngroup, hl.dsp.window.move({ out_of_group = true }))
 create_bind(vars.kbGroupLockActive, hl.dsp.group.lock())
 
--- Window actions: vim directions on the home row.
+-- Window actions: vim directions with Alt; move with Shift.
 for _, d in ipairs({ { "H", "left" }, { "J", "down" }, { "K", "up" }, { "L", "right" } }) do
-    create_bind("SUPER + " .. d[1], hl.dsp.focus({ direction = d[2] }))
+    create_bind("SUPER + ALT + " .. d[1], hl.dsp.focus({ direction = d[2] }))
     create_bind("SUPER + SHIFT + " .. d[1], hl.dsp.window.move({ direction = d[2] }))
 end
 
