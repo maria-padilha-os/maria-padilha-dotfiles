@@ -42,7 +42,32 @@ end
 local function step_workspace(delta)
     return function()
         local activews = hl.get_active_workspace()
-        if not activews then return end
+        local monitor = hl.get_active_monitor()
+        if not activews or not monitor then return end
+
+        -- Prefer the workspaces that currently live on this monitor. This is
+        -- what makes a workspace left over from a disconnected monitor
+        -- reachable instead of trapping its windows in an inactive workspace.
+        local local_ws = {}
+        for _, ws in ipairs(hl.get_workspaces()) do
+            if type(ws.id) == "number" and ws.id > 0 and ws.monitor and ws.monitor.name == monitor.name then
+                local_ws[#local_ws + 1] = ws
+            end
+        end
+        table.sort(local_ws, function(a, b) return a.id < b.id end)
+
+        if #local_ws > 1 then
+            local current = 1
+            for index, ws in ipairs(local_ws) do
+                if ws.id == activews.id then
+                    current = index
+                    break
+                end
+            end
+            local target = local_ws[((current - 1 + delta) % #local_ws) + 1]
+            return hl.dispatch(hl.dsp.focus({ workspace = target.id }))
+        end
+
         local base = monitor_base()
         local id = activews.id
         if type(id) ~= "number" or id <= base or id > base + 10 then
