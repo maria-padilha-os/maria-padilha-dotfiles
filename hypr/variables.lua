@@ -14,7 +14,7 @@ return {
 
     -- Touchpad
     touchpadDisableTyping      = true,
-    touchpadScrollFactor       = 0.3,
+    touchpadScrollFactor       = 0.8,
     gestureFingers             = 3,
     workspaceSwipeFingers      = 3,
     gestureFingersMore         = 4,
@@ -39,7 +39,7 @@ return {
     workspaceGaps              = 20,
     windowGapsIn               = 5,
     windowGapsOut              = { top = 8, right = 10, bottom = 8, left = 10 },
-    singleWindowGapsOut        = { top = 12, right = 20, bottom = 12, left = 20 },
+    singleWindowGapsOut        = { top = 12, right = 20, bottom = 12, left = 0 },
 
     -- Window styling
     windowOpacity              = 0.95,
