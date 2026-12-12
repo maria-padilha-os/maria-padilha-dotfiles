@@ -79,8 +79,31 @@ if [ "${CODEWHALE_NO_REAP:-0}" != "1" ]; then
     fi
 fi
 
+# Ctrl+Z must not leave the TUI suspended with the terminal and the session
+# lock still held -- that reads as "codewhale crashed".
+#
+# `trap '' TSTP` is not enough: the runtime resets ignored dispositions to the
+# terminal's own setting on start-up, so a suspended instance stays reachable.
+# The durable fix is to take the suspend character away from the tty itself
+# (`stty susp undef`), and to put it back once the TUI exits.
 if [ "${CODEWHALE_ALLOW_TSTP:-0}" != "1" ]; then
-    trap '' TSTP TTIN TTOU
+    trap '' TTIN TTOU
 fi
 
-exec "$real" "$@"
+saved_stty=
+if [ "${CODEWHALE_ALLOW_TSTP:-0}" != "1" ] && [ -t 0 ]; then
+    saved_stty=$(stty -g 2>/dev/null || printf '')
+    if [ -n "$saved_stty" ]; then
+        stty susp undef 2>/dev/null || saved_stty=
+    fi
+fi
+
+if [ -z "$saved_stty" ]; then
+    exec "$real" "$@"
+fi
+
+# Run as a child so the tty can be restored, and forward the exit status.
+"$real" "$@"
+status=$?
+stty "$saved_stty" 2>/dev/null || stty susp '^Z' 2>/dev/null
+exit "$status"
