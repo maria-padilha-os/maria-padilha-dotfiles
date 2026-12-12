@@ -75,8 +75,10 @@ return {
     kbMoveWinFromWsSpecial     = "CTRL + SUPER + SHIFT + J",
     kbMoveWinToWsNext          = { "SUPER + ALT + mouse_down", "SUPER + ALT + Page_Down", "CTRL + SUPER + SHIFT + L" },
     kbMoveWinToWsPrev          = { "SUPER + ALT + mouse_up", "SUPER + ALT + Page_Up", "CTRL + SUPER + SHIFT + H" },
-    kbNextWs                   = { "SUPER + mouse_down", "SUPER + L", "SUPER + Page_Down" },
-    kbPrevWs                   = { "SUPER + mouse_up", "SUPER + H", "SUPER + Page_Up" },
+    -- Workspaces. N/P step inside the monitor's 1-10 block; H/L used to do
+    -- that, but SUPER+HJKL now means "go that way" for windows and outputs.
+    kbNextWs                   = { "SUPER + N", "SUPER + mouse_down", "SUPER + Page_Down" },
+    kbPrevWs                   = { "SUPER + P", "SUPER + mouse_up", "SUPER + Page_Up" },
     kbNextWsGroup              = "CTRL + SUPER + mouse_down",
     kbPrevWsGroup              = "CTRL + SUPER + mouse_up",
 
@@ -100,7 +102,7 @@ return {
     kbCenterWindow             = "CTRL + SUPER + Backslash",
     kbNormalizeWindow          = "CTRL + SUPER + ALT + Backslash",
     kbWindowPip                = "SUPER + ALT + Backslash",
-    kbPinWindow                = "SUPER + P",
+    kbPinWindow                = "SUPER + ALT + SHIFT + P",
     kbWindowFullscreen         = "SUPER + F",
     kbWindowBorderedFullscreen = "SUPER + ALT + F",
     kbToggleWindowFloating     = "SUPER + ALT + Space",
@@ -143,7 +145,7 @@ return {
     -- Misc
     kbLauncher                 = "SUPER + SUPER_L",
     kbSession                  = "CTRL + ALT + Delete",
-    kbShowSidebar              = "SUPER + N",
+    kbShowSidebar              = "SUPER + SHIFT + N",
     kbClearNotifs              = "CTRL + ALT + C",
     kbShowPanels               = "SUPER + SHIFT + P",
     kbDashboardDash            = "SUPER + ALT + D",

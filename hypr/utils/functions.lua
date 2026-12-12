@@ -113,6 +113,92 @@ local function move_window_prev()
     end
 end
 
+-- Directional focus with a monitor fallback.
+--
+-- SUPER+HJKL should mean "go that way" whatever is there: the next window on
+-- this output, or, at the edge of the screen, the output that sits in that
+-- direction. One modifier keeps it usable with a single hand, and the same
+-- mental model covers both cases instead of two parallel key families.
+local function monitor_in_direction(direction)
+    local current = hl.get_active_monitor()
+    if not current then return nil end
+
+    local monitors = hl.get_monitors() or {}
+    local cscale   = current.scale or 1
+    local cx       = current.x + (current.width / cscale) / 2
+    local cy       = current.y + (current.height / cscale) / 2
+
+    local best, best_across
+    for _, candidate in ipairs(monitors) do
+        if candidate.name ~= current.name then
+            local mscale = candidate.scale or 1
+            local mx     = candidate.x + (candidate.width / mscale) / 2
+            local my     = candidate.y + (candidate.height / mscale) / 2
+            local dx, dy = mx - cx, my - cy
+
+            -- `along` is the distance in the requested direction; `across` is
+            -- the sideways drift, so a monitor straight above wins over one
+            -- that is above but far to the side.
+            local along, across
+            if direction == "left" then
+                along, across = -dx, math.abs(dy)
+            elseif direction == "right" then
+                along, across = dx, math.abs(dy)
+            elseif direction == "up" then
+                along, across = -dy, math.abs(dx)
+            else
+                along, across = dy, math.abs(dx)
+            end
+
+            if along > 0 and (best_across == nil or across < best_across) then
+                best, best_across = candidate, across
+            end
+        end
+    end
+
+    return best
+end
+
+-- Relative monitor focus ("+1", "-1") is the form the compositor accepts, so
+-- translate the geometric neighbour into an index delta.
+local function monitor_delta(target)
+    local current = hl.get_active_monitor()
+    if not current or not target then return nil end
+
+    local monitors = hl.get_monitors() or {}
+    local from, to
+    for index, monitor in ipairs(monitors) do
+        if monitor.name == current.name then from = index end
+        if monitor.name == target.name then to = index end
+    end
+
+    if from and to then return to - from end
+    return nil
+end
+
+local function focus_or_monitor(direction)
+    return function()
+        local before = hl.get_active_window()
+        local before_addr = before and before.address or ""
+
+        hl.dispatch(hl.dsp.focus({ direction = direction }))
+
+        local after = hl.get_active_window()
+        if after and after.address ~= before_addr then
+            return
+        end
+
+        -- No window that way: cross to the neighbouring output instead of
+        -- doing nothing, which is what an edge keypress feels like otherwise.
+        local target = monitor_in_direction(direction)
+        local delta = monitor_delta(target)
+        if delta and delta ~= 0 then
+            local relative = (delta > 0 and "+" or "") .. delta
+            hl.dispatch(hl.dsp.focus({ monitor = relative }))
+        end
+    end
+end
+
 local function resize_by_screen(x, y)
     local screen = hl.get_active_monitor()
     if screen and type(screen.width) == "number" and type(screen.height) == "number" then
@@ -389,6 +475,7 @@ return {
     step_workspace       = step_workspace,
     step_move_workspace  = step_move_workspace,
     move_window_prev     = move_window_prev,
+    focus_or_monitor     = focus_or_monitor,
     move_actions         = move_actions,
     toggle               = toggle,
 }

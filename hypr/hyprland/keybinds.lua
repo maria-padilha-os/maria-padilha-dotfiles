@@ -98,13 +98,17 @@ for i = 1, 10 do
     create_bind(extend_keybind(vars.kbMoveWinToWsSilent, key), fn.wsaction("move_silent", "", i))
 end
 
--- Workspaces live in a 1-10 block per monitor. H/L step inside that block.
+-- Workspaces live in a 1-10 block per monitor. N/P step inside that block.
 create_bind(vars.kbPrevWs, fn.step_workspace(-1), repeating_unless_mouse)
 create_bind(vars.kbNextWs, fn.step_workspace(1), repeating_unless_mouse)
 
--- Monitors: J/K; workspace H/L; windows: SUPER+ALT+H/J/K/L.
-create_bind("SUPER + K", hl.dsp.focus({ monitor = "-1" }), repeating_unless_mouse)
-create_bind("SUPER + J", hl.dsp.focus({ monitor = "+1" }), repeating_unless_mouse)
+-- SUPER+HJKL means "go that way": focus the next window in that direction,
+-- and when there is no window there, cross to the output in that direction.
+-- This replaces the old split (J/K monitors, H/L workspaces), so a single
+-- modifier covers both cases with one mental model.
+for _, d in ipairs({ { "H", "left" }, { "J", "down" }, { "K", "up" }, { "L", "right" } }) do
+    create_bind("SUPER + " .. d[1], fn.focus_or_monitor(d[2]), repeating_unless_mouse)
+end
 
 -- Move the active window across workspaces and monitors.
 create_bind("SUPER + ALT + SHIFT + H", fn.move_window_prev(), repeating_unless_mouse)
@@ -196,7 +200,7 @@ create_bind("XF86Calculator", hl.dsp.exec_cmd("galculator"))
 create_bind(vars.kbAssistant, hl.dsp.exec_cmd("qs -c caelestia ipc call drawers toggle assistant"))
 -- Development/test only: fire the same Maria notification the assistant uses
 -- when a reply finishes while the drawer is closed.
-create_bind("SUPER + SHIFT + N", hl.dsp.global("caelestia:assistantNotifyTest"))
+create_bind("CTRL + SUPER + ALT + N", hl.dsp.global("caelestia:assistantNotifyTest"))
 create_bind(vars.kbScreenshot, hl.dsp.exec_cmd("padilha-shot"), locked)
 create_bind(vars.kbScreenshotFreeze, hl.dsp.global("caelestia:screenshotFreeze"))
 create_bind(vars.kbScreenshotRegion, hl.dsp.global("caelestia:screenshot"))
