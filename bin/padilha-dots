@@ -45,7 +45,7 @@ self=$(readlink -f -- "$0" 2>/dev/null || printf '%s' "$0")
 root=$(CDPATH='' cd -- "$(dirname -- "$self")/.." && pwd)
 config="${XDG_CONFIG_HOME:-$HOME/.config}"
 
-names=${*:-"hypr nvim wezterm zsh lazygit mc thunderbird firefox micro btop cava fuzzel spicetify thunar gtk flatpak"}
+names=${*:-"hypr nvim wezterm zsh lazygit mc thunderbird firefox micro btop cava fuzzel spicetify thunar gtk flatpak codewhale"}
 
 mkdir -p "$config"
 
@@ -507,13 +507,77 @@ for name in $names; do
         mkdir -p "${HOME}/.dsh-tui"
         ln -sfn "$src" "$dst"
         printf '%s -> %s\n' "$dst" "$src"
-        # The runtime theme plugin is loaded from the profile's node_modules.
+        # The runtime theme plugin is loaded from the profile's node_modules and
+        # must also be declared in the profile patch layer, or dsh never mounts
+        # it. Both steps are idempotent.
         profile="${DSH_HOME:-$HOME/.dsh}/profiles/dsh-tui"
         if [ -d "$root/dsh-tui/plugin" ]; then
             mkdir -p "$profile/node_modules"
             ln -sfn "$root/dsh-tui/plugin" "$profile/node_modules/padilha-theme-sync"
             printf '%s -> %s\n' "$profile/node_modules/padilha-theme-sync" "$root/dsh-tui/plugin"
         fi
+        if [ ! -f "$profile/package.json" ]; then
+            echo "padilha-dots: the dsh-tui profile does not exist yet. Create it with:" >&2
+            echo "    dsh plugin --profile dsh-tui add @deepseek-harness-tui/dsh-tui" >&2
+            echo "padilha-dots: then re-run 'padilha-dots dsh-tui' to mount the Padilha theme." >&2
+            continue
+        fi
+        patch="$profile/cordis.patch.yml"
+        if grep -q 'padilha-theme-sync' "$patch" 2>/dev/null; then
+            printf '%s\n' "$patch already declares padilha-theme-sync"
+        else
+            tmp="$patch.padilha-$$"
+            if [ -f "$patch" ] && grep -qvE '^\s*(#|\[\]\s*$|$)' "$patch"; then
+                # The user layer already holds real patch entries: append ours.
+                cat "$patch" > "$tmp"
+            else
+                cat > "$tmp" <<'PATCH'
+# Your patch layer for this dsh profile, applied after every bundle layer:
+# a top-level YAML array of loader patch entries (id-targeted config
+# overrides, disables, and insert lists; `!!js` expressions allowed).
+PATCH
+            fi
+            cat >> "$tmp" <<'PATCH'
+
+# Maria Padilha: live palette for dsh-tui. The plugin registers one runtime
+# theme (`padilha:dynamic`) and re-reads the caelestia scheme every second, so
+# the TUI follows light/dark without a restart.
+- insert:
+    - id: padilha-theme-sync
+      name: padilha-theme-sync
+PATCH
+            mv "$tmp" "$patch"
+            printf '%s\n' "declared padilha-theme-sync in $patch"
+        fi
+        continue
+    fi
+
+    if [ "$name" = codewhale ]; then
+        # The wrapper ignores Ctrl+Z and clears stale suspended instances. It
+        # must be the `codewhale` that PATH resolves: ~/.local/bin is the stable
+        # home, while an npm-managed ~/.npm-global/bin normally wins, so the
+        # npm shims are repointed here (and restored by reinstalling the npm
+        # package). `npm install -g codewhale` overwrites them again; re-run
+        # `padilha-dots codewhale` after such an upgrade.
+        src="$root/bin/codewhale"
+        if [ ! -f "$src" ]; then
+            echo "padilha-dots: missing $src" >&2
+            exit 1
+        fi
+        chmod +x "$src"
+        for bin_dir in "${HOME}/.local/bin" "${HOME}/.npm-global/bin"; do
+            [ -d "$bin_dir" ] || continue
+            for alias_name in codewhale codew; do
+                dst="$bin_dir/$alias_name"
+                if [ -e "$dst" ] && [ ! -L "$dst" ]; then
+                    backup="$dst.pre-padilha-$(date +%Y%m%d-%H%M%S)"
+                    echo "padilha-dots: backing up $dst -> $backup" >&2
+                    mv "$dst" "$backup"
+                fi
+                ln -sfn "$src" "$dst"
+                printf '%s -> %s\n' "$dst" "$src"
+            done
+        done
         continue
     fi
 

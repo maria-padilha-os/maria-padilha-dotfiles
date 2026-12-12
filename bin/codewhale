@@ -1,0 +1,86 @@
+#!/bin/sh
+# Codewhale launcher wrapper for Maria Padilha.
+#
+# Two job-preserving guards around the real launcher:
+#
+#  1. Ctrl+Z is ignored. A suspended TUI keeps its terminal, its session lock
+#     and its child processes while the shell hands the prompt back, which is
+#     what readers experience as "codewhale crashed". Ignoring SIGTSTP before
+#     exec makes the whole process group non-suspendable.
+#  2. Before starting, it reaps stale codewhale processes left in state T on the
+#     same TTY (older sessions that were suspended before this wrapper existed).
+#
+# Escape hatches:
+#   CODEWHALE_REAL_BIN     explicit path to bin/codewhale.js
+#   CODEWHALE_NO_REAP=1    skip the stale-process sweep
+#   CODEWHALE_ALLOW_TSTP=1 keep default Ctrl+Z behavior
+
+set -u
+
+# The wrapper is installed under both names, so resolve the launcher that
+# matches the invoked one (`codewhale` -> codewhale.js, `codew` -> codew.js).
+invoked=${0##*/}
+self=$(readlink -f "$0" 2>/dev/null || printf '%s' "$0")
+
+real=${CODEWHALE_REAL_BIN:-}
+if [ -z "$real" ]; then
+    for dir in \
+        "$HOME/.npm-global/lib/node_modules/codewhale/bin" \
+        /usr/local/lib/node_modules/codewhale/bin \
+        /usr/lib/node_modules/codewhale/bin
+    do
+        for name in "$invoked.js" codewhale.js; do
+            candidate=$dir/$name
+            if [ -f "$candidate" ] && [ "$candidate" != "$self" ]; then
+                real=$candidate
+                break 2
+            fi
+        done
+    done
+fi
+
+if [ -z "$real" ] || [ ! -f "$real" ]; then
+    printf '%s\n' "codewhale wrapper: real launcher not found; set CODEWHALE_REAL_BIN" >&2
+    exit 127
+fi
+
+if [ "${CODEWHALE_NO_REAP:-0}" != "1" ]; then
+    # /proc/<pid>/stat: pid (comm) state ppid pgrp session tty_nr ...
+    # `comm` may contain spaces and parentheses, so fields are read from the
+    # last ')' instead of by naive splitting.
+    my_stat=$(cat /proc/$$/stat 2>/dev/null || printf '')
+    my_tty=$(printf '%s\n' "${my_stat##*) }" | cut -d' ' -f5)
+    if [ -n "$my_tty" ] && [ "$my_tty" != "0" ]; then
+        for dir in /proc/[0-9]*; do
+            pid=${dir#/proc/}
+            [ "$pid" = "$$" ] && continue
+            [ -r "$dir/stat" ] || continue
+
+            line=$(cat "$dir/stat" 2>/dev/null) || continue
+            comm=${line##*\(}
+            comm=${comm%\ )*}
+            comm=${comm%%)*}
+            case $comm in
+                codewhale*) ;;
+                *) continue ;;
+            esac
+
+            rest=${line##*) }
+            # After the comm field: state ppid pgrp session tty_nr ...
+            state=$(printf '%s\n' "$rest" | cut -d' ' -f1)
+            tty=$(printf '%s\n' "$rest" | cut -d' ' -f5)
+            [ "$state" = "T" ] || continue
+            [ "$tty" = "$my_tty" ] || continue
+
+            kill -CONT "$pid" 2>/dev/null
+            kill -KILL "$pid" 2>/dev/null
+            printf '%s\n' "codewhale wrapper: cleared suspended instance pid $pid" >&2
+        done
+    fi
+fi
+
+if [ "${CODEWHALE_ALLOW_TSTP:-0}" != "1" ]; then
+    trap '' TSTP TTIN TTOU
+fi
+
+exec "$real" "$@"
