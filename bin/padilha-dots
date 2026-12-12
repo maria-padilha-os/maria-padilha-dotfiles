@@ -45,7 +45,7 @@ self=$(readlink -f -- "$0" 2>/dev/null || printf '%s' "$0")
 root=$(CDPATH='' cd -- "$(dirname -- "$self")/.." && pwd)
 config="${XDG_CONFIG_HOME:-$HOME/.config}"
 
-names=${*:-"hypr nvim wezterm lazygit mc thunderbird firefox micro btop cava fuzzel spicetify thunar gtk flatpak"}
+names=${*:-"hypr nvim wezterm zsh lazygit mc thunderbird firefox micro btop cava fuzzel spicetify thunar gtk flatpak"}
 
 mkdir -p "$config"
 

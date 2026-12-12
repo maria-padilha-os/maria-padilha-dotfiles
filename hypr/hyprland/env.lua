@@ -67,7 +67,15 @@ end
 if repos_root then
     local project = repos_root .. "/maria-padilha-de"
     local legacy_project = repos_root .. "/lilith-de"
-    hl.env("QML2_IMPORT_PATH", project .. "/build/qml:" .. legacy_project .. "/build/qml")
+    -- Append, do not replace: env.local.lua (loaded above) is where a
+    -- from-source M3Shapes lands, and overwriting it here silently removed
+    -- the module the shell needs to draw anything.
+    local qml_paths = project .. "/build/qml:" .. legacy_project .. "/build/qml"
+    local existing_qml = os.getenv("QML2_IMPORT_PATH")
+    if existing_qml and existing_qml ~= "" then
+        qml_paths = qml_paths .. ":" .. existing_qml
+    end
+    hl.env("QML2_IMPORT_PATH", qml_paths)
 
     -- The project's own commands (padilha, padilha-shot, padilha-record, ...).
     -- Packaged installs put them in /usr/bin and this block can go.
