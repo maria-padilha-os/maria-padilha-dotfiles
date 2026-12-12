@@ -437,8 +437,58 @@ local function place_apps(apps, special_workspace)
     end
 end
 
+-- The special workspace should read as living *between* the monitors: on the
+-- lower screen its windows drop in from above, on the upper one they rise from
+-- below. The animation style carries an explicit direction as its second token
+-- ("slidefadevert top 15%") — verified in WorkspaceAnimationController, where
+-- args[1] maps "top" -> slide down from the top and "bottom" -> slide up — and
+-- hl.animation can rewrite the leaf at runtime, so the direction follows the
+-- monitor being switched on instead of being fixed once in animations.lua.
+--
+-- Monitors side by side have no vertical neighbour; there the original
+-- undirected style is kept.
+local SPECIAL_SLIDE_PERCENT = "15%"
+
+local function special_slide_direction()
+    local active = hl.get_active_monitor()
+    if not active or type(active.y) ~= "number" or type(active.height) ~= "number" then
+        return nil
+    end
+
+    local mine = active.y + active.height / 2
+    local has_above, has_below = false, false
+    for _, monitor in ipairs(hl.get_monitors()) do
+        if monitor.name ~= active.name
+            and type(monitor.y) == "number" and type(monitor.height) == "number" then
+            local centre = monitor.y + monitor.height / 2
+            if centre < mine then has_above = true end
+            if centre > mine then has_below = true end
+        end
+    end
+
+    -- Sitting below another screen: enter from the top. Sitting above: from the bottom.
+    if has_above and not has_below then return "top" end
+    if has_below and not has_above then return "bottom" end
+    return nil
+end
+
+local function set_special_slide_direction()
+    local direction = special_slide_direction()
+    local style = direction and ("slidefadevert " .. direction .. " " .. SPECIAL_SLIDE_PERCENT)
+        or ("slidefadevert " .. SPECIAL_SLIDE_PERCENT)
+    hl.animation({
+        leaf    = "specialWorkspace",
+        enabled = true,
+        speed   = 4,
+        bezier  = "specialWorkSwitch",
+        style   = style,
+    })
+end
+
 local function toggle(special_workspace)
     return function()
+        set_special_slide_direction()
+
         local active_workspace = hl.get_active_special_workspace()
 
         -- Generic special workspace toggle: close if any is open (if configured), or toggle "special"

@@ -58,6 +58,14 @@ else
     bad "nvim keymap contract"
 fi
 
+echo "special workspace direction"
+
+if lua "$root/tests/special_ws_direction.lua" "$root"; then
+    ok "special workspace slide direction contract"
+else
+    bad "special workspace slide direction contract"
+fi
+
 echo "firefox"
 
 if python3 "$root/tests/firefox_theme.py"; then

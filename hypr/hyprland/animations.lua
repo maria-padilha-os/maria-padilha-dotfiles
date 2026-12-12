@@ -27,6 +27,9 @@ hl.animation({
     bezier  = "specialWorkSwitch",
     style   = "slidefadevert 15%"
 })
+-- The direction is not fixed here: utils/functions.lua re-applies this leaf on
+-- every toggle, with "top" or "bottom" chosen from the monitor's vertical
+-- neighbours, so the workspace enters from the side facing the other screen.
 hl.animation({ leaf = "fade", enabled = true, speed = 6, bezier = "standard" })
 hl.animation({ leaf = "fadeDim", enabled = true, speed = 6, bezier = "standard" })
 hl.animation({ leaf = "border", enabled = true, speed = 6, bezier = "standard" })
