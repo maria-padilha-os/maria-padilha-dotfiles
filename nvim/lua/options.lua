@@ -20,7 +20,7 @@ vim.filetype.add({
 })
 
 -- All nvim terminals use zsh; never inherit a fish shell from an old session.
-vim.o.shell = '/usr/bin/fish'
+vim.o.shell = '/usr/bin/zsh'
 
 -- Nvim's embedded terminal does not answer OSC 11. Give child programs the
 -- same foreground/background hint WezTerm would report, following day/night.

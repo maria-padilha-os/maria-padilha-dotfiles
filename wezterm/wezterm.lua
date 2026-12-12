@@ -79,7 +79,7 @@ config.keys = {
 }
 
 -- Matches foot: JetBrains Mono 12, 25px of padding, no decorations, and mc on
--- top of fish (F10 quits mc into the shell in the same window).
+-- top of zsh (F10 quits mc into the shell in the same window).
 config.font = wezterm.font_with_fallback { 'JetBrains Mono Nerd Font', 'Noto Color Emoji' }
 config.font_size = 13.0
 config.harfbuzz_features = { 'calt=0', 'clig=0', 'liga=0' } -- foot draws them separately
@@ -102,7 +102,12 @@ end
 local window_opacity = read_window_opacity()
 config.window_background_opacity = window_opacity
 config.text_background_opacity = window_opacity
-config.default_prog = { 'sh', '-c', 'SHELL=/usr/bin/fish mc; exec fish' }
+-- zsh, not fish: it is this repo's interactive shell. zsh/prompt.zsh loads
+-- Starship with zsh/starship-zsh.toml, autosuggestions, completions and the
+-- ssh-agent socket, and ~/.config/zsh is linked to this checkout by
+-- `padilha-dots zsh`. fish is not configured here at all, so a fish terminal
+-- fell back to the bare stock prompt.
+config.default_prog = { 'sh', '-c', 'SHELL=/usr/bin/zsh mc; exec zsh' }
 
 config.scrollback_lines = 10000
 config.audible_bell = 'Disabled'

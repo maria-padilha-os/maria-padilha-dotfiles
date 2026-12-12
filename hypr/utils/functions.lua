@@ -301,7 +301,7 @@ local function default_config()
                 match   = { { class = "btop", title = "btop", workspace = { name = "special:sysmon" } } },
                 -- A separate process is what makes --class stick; an existing wezterm
                 -- instance would swallow the flag and btop would miss its rule.
-                command = { "wezterm", "start", "--always-new-process", "--class", "btop", "--", "fish", "-C", "exec btop" },
+                command = { "wezterm", "start", "--always-new-process", "--class", "btop", "--", "zsh", "-c", "exec btop" },
             },
         },
         todo = {
