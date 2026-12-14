@@ -1,5 +1,11 @@
 # zsh equivalents of the fish behaviour: inline history suggestions and the
 # extra completion definitions shipped by zsh-completions.
+#
+# When VISUAL or EDITOR contains the string "vi" (here EDITOR=/usr/bin/nvim),
+# zsh starts with the vi keymap linked to "main", where Ctrl+P is self-insert
+# instead of walking the history. Keep the emacs keymap so Ctrl+P/Ctrl+N/Ctrl+A
+# behave like a terminal everywhere, regardless of the configured editor.
+bindkey -e
 fpath=(/usr/share/zsh/plugins/zsh-completions/src $fpath)
 
 if [ -r /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]; then
