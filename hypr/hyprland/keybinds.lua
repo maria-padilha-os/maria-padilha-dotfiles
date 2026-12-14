@@ -182,7 +182,9 @@ create_bind(vars.kbTodoWs, fn.toggle("todo"))
 
 -- Apps
 create_bind(vars.kbTerminal, hl.dsp.exec_cmd(vars.terminal))
-create_bind(vars.kbBrowser, hl.dsp.exec_cmd(vars.browser))
+-- Focus the browser window when it is already open (on any workspace or
+-- monitor); only spawn it when there is none.
+create_bind(vars.kbBrowser, fn.focus_or_launch(vars.browser, vars.browser))
 -- The editor is a TUI (nvim), and Hyprland's exec has no tty, so it needs a terminal to attach to.
 -- `-e` is wezterm's alias for `start`, which takes the command after `--`.
 create_bind(vars.kbEditor, hl.dsp.exec_cmd(vars.terminal .. " -e " .. vars.editor))
@@ -191,7 +193,7 @@ create_bind(vars.kbAudioSettings, hl.dsp.exec_cmd(vars.audioSettings))
 
 -- Conventional aliases for the same apps
 create_bind("SUPER + Return", hl.dsp.exec_cmd(vars.terminal))
-create_bind("SUPER + B", hl.dsp.exec_cmd(vars.browser))
+create_bind("SUPER + B", fn.focus_or_launch(vars.browser, vars.browser))
 create_bind("XF86Calculator", hl.dsp.exec_cmd("galculator"))
 
 -- Utilities

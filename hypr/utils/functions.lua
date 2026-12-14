@@ -39,6 +39,116 @@ local function wsaction(action, range, i)
     end
 end
 
+local WORKSPACE_BLOCK = 10
+
+local function monitor_owner_for(id)
+    if type(id) ~= "number" or id < 1 then return nil end
+    local monitors = hl.get_monitors() or {}
+    return monitors[math.floor((id - 1) / WORKSPACE_BLOCK) + 1]
+end
+
+local function apply_workspace_blocks()
+    -- Each monitor owns a 1-10 block of workspaces. The config is read before
+    -- the output backend has connected the monitors at login, so
+    -- hl.get_monitors() can be empty when this first runs; the watchers below
+    -- re-apply once the monitors are there.
+    for index, monitor in ipairs(hl.get_monitors() or {}) do
+        for slot = 1, WORKSPACE_BLOCK do
+            hl.workspace_rule({
+                workspace = tostring((index - 1) * WORKSPACE_BLOCK + slot),
+                monitor   = monitor.name,
+            })
+        end
+    end
+end
+
+local function rehome_workspace(ws)
+    if not ws then return end
+    local id     = ws.id
+    local monitor = ws.monitor
+    if type(id) ~= "number" or id < 1 or not monitor or not monitor.name then return end
+    local owner = monitor_owner_for(id)
+    if owner and owner.name ~= monitor.name then
+        -- A workspace that lives on the wrong output is invisible in that
+        -- monitor's bar and unreachable through SUPER+N/P, which only walk
+        -- workspaces local to the focused monitor. Move it (with its windows)
+        -- back to the monitor that owns its block.
+        hl.dispatch(hl.dsp.workspace.move({ workspace = id, monitor = owner.name }))
+    end
+end
+
+local function sync_workspace_blocks()
+    apply_workspace_blocks()
+    for _, ws in ipairs(hl.get_workspaces() or {}) do
+        rehome_workspace(ws)
+    end
+end
+
+local function deferred_sync_blocks(delay)
+    -- The compositor registers the new monitor/workspace just after the
+    -- event fires, so read the state on the next timer tick.
+    if hl.timer then
+        hl.timer(function() sync_workspace_blocks() end, { timeout = delay or 200, type = "oneshot" })
+    else
+        sync_workspace_blocks()
+    end
+end
+
+local function find_workspace(id)
+    for _, ws in ipairs(hl.get_workspaces() or {}) do
+        if ws.id == id then return ws end
+    end
+end
+
+local function install_workspace_watchers()
+    -- Rules are cheap to apply right now; moving a misplaced workspace waits
+    -- for a tick so a config reload cannot dispatch mid-parse.
+    apply_workspace_blocks()
+    deferred_sync_blocks(300)
+
+    hl.on("hyprland.start", function() deferred_sync_blocks(200) end)
+    hl.on("monitor.added", function() deferred_sync_blocks(200) end)
+    hl.on("monitor.layout_changed", function() deferred_sync_blocks(200) end)
+
+    hl.on("workspace.created", function(ws)
+        if not ws or type(ws.id) ~= "number" then return end
+        local id = ws.id
+        if hl.timer then
+            hl.timer(function() rehome_workspace(find_workspace(id)) end, { timeout = 250, type = "oneshot" })
+        else
+            rehome_workspace(ws)
+        end
+    end)
+end
+
+local function focus_or_launch(class_pattern, command)
+    -- SUPER+W/SUPER+B should focus the app that is already open, even when
+    -- its window is on another workspace or monitor. Launching the binary
+    -- again only opens a second window in the current workspace and leaves
+    -- the original one hard to find.
+    local pattern = tostring(class_pattern or ""):lower()
+    return function()
+        local best, best_rank, best_history
+        for _, window in ipairs(hl.get_windows() or {}) do
+            local class = tostring(window.class or ""):lower()
+            if window.mapped ~= false and pattern ~= "" and class:find(pattern, 1, true) then
+                local title = tostring(window.title or "")
+                local rank  = window.hidden and 2 or 0
+                if title:find("Picture[- ]in[- ][Pp]icture") then rank = rank + 1 end
+                local history = tonumber(window.focus_history_id) or math.huge
+                if best == nil or rank < best_rank or (rank == best_rank and history < best_history) then
+                    best, best_rank, best_history = window, rank, history
+                end
+            end
+        end
+
+        if best then
+            return hl.dispatch(hl.dsp.focus({ window = best }))
+        end
+        return hl.dispatch(hl.dsp.exec_cmd(command))
+    end
+end
+
 local function step_workspace(delta)
     return function()
         local activews = hl.get_active_workspace()
@@ -526,6 +636,9 @@ return {
     step_move_workspace  = step_move_workspace,
     move_window_prev     = move_window_prev,
     focus_or_monitor     = focus_or_monitor,
+    focus_or_launch      = focus_or_launch,
+    sync_workspace_blocks = sync_workspace_blocks,
+    install_workspace_watchers = install_workspace_watchers,
     move_actions         = move_actions,
     toggle               = toggle,
 }
