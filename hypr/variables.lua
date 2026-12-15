@@ -39,7 +39,7 @@ return {
     workspaceGaps              = 20,
     windowGapsIn               = 5,
     windowGapsOut              = { top = 8, right = 10, bottom = 8, left = 10 },
-    singleWindowGapsOut        = { top = 12, right = 20, bottom = 12, left = 0 },
+    singleWindowGapsOut        = { top = 12, right = 20, bottom = 12, left = 20 },
 
     -- Window styling
     windowOpacity              = 0.95,
