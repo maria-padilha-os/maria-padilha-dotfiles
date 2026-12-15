@@ -66,6 +66,14 @@ else
     bad "special workspace slide direction contract"
 fi
 
+echo "workspace blocks"
+
+if lua "$root/tests/workspace_blocks.lua" "$root"; then
+    ok "workspace block ownership contract"
+else
+    bad "workspace block ownership contract"
+fi
+
 echo "firefox"
 
 if python3 "$root/tests/firefox_theme.py"; then

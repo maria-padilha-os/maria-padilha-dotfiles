@@ -1,9 +1,41 @@
+local WORKSPACE_BLOCK = 10
+
+-- Each monitor owns a 10-workspace block (1-10, 11-20, ...), but which monitor
+-- gets which block must not depend on the order the compositor happens to
+-- report the outputs in: a hotplug or reconnect can return the same monitors
+-- in another order, which would hand the 1-10 block to the other screen. The
+-- internal panel keeps the first block and the rest sort by connector name,
+-- so the mapping is the same after every boot, reload and monitor event.
+local function monitor_priority(name)
+    local base = tostring(name):match("^([A-Za-z]+)")
+    base = base and base:lower() or ""
+    if base == "edp" or base == "lvds" or base == "dsi" then
+        return 0
+    end
+    return 1
+end
+
+local function ordered_monitors()
+    local monitors = {}
+    for _, monitor in ipairs(hl.get_monitors() or {}) do
+        if monitor and monitor.name then
+            monitors[#monitors + 1] = monitor
+        end
+    end
+    table.sort(monitors, function(a, b)
+        local pa, pb = monitor_priority(a.name), monitor_priority(b.name)
+        if pa ~= pb then return pa < pb end
+        return a.name < b.name
+    end)
+    return monitors
+end
+
 local function monitor_base()
     local active = hl.get_active_monitor()
     if not active then return 0 end
-    for index, monitor in ipairs(hl.get_monitors()) do
+    for index, monitor in ipairs(ordered_monitors()) do
         if monitor.name == active.name then
-            return (index - 1) * 10
+            return (index - 1) * WORKSPACE_BLOCK
         end
     end
     return 0
@@ -43,8 +75,7 @@ local WORKSPACE_BLOCK = 10
 
 local function monitor_owner_for(id)
     if type(id) ~= "number" or id < 1 then return nil end
-    local monitors = hl.get_monitors() or {}
-    return monitors[math.floor((id - 1) / WORKSPACE_BLOCK) + 1]
+    return ordered_monitors()[math.floor((id - 1) / WORKSPACE_BLOCK) + 1]
 end
 
 local function apply_workspace_blocks()
@@ -52,7 +83,7 @@ local function apply_workspace_blocks()
     -- the output backend has connected the monitors at login, so
     -- hl.get_monitors() can be empty when this first runs; the watchers below
     -- re-apply once the monitors are there.
-    for index, monitor in ipairs(hl.get_monitors() or {}) do
+    for index, monitor in ipairs(ordered_monitors()) do
         for slot = 1, WORKSPACE_BLOCK do
             hl.workspace_rule({
                 workspace = tostring((index - 1) * WORKSPACE_BLOCK + slot),
@@ -100,6 +131,16 @@ local function find_workspace(id)
     end
 end
 
+local function rehome_soon(id, ws)
+    -- The compositor registers the new monitor/workspace just after the event
+    -- fires, so read the state on the next timer tick.
+    if hl.timer then
+        hl.timer(function() rehome_workspace(find_workspace(id)) end, { timeout = 250, type = "oneshot" })
+    else
+        rehome_workspace(ws)
+    end
+end
+
 local function install_workspace_watchers()
     -- Rules are cheap to apply right now; moving a misplaced workspace waits
     -- for a tick so a config reload cannot dispatch mid-parse.
@@ -112,12 +153,17 @@ local function install_workspace_watchers()
 
     hl.on("workspace.created", function(ws)
         if not ws or type(ws.id) ~= "number" then return end
-        local id = ws.id
-        if hl.timer then
-            hl.timer(function() rehome_workspace(find_workspace(id)) end, { timeout = 250, type = "oneshot" })
-        else
-            rehome_workspace(ws)
-        end
+        rehome_soon(ws.id, ws)
+    end)
+
+    -- The rules only decide where a workspace is *created*. A workspace can
+    -- still land on the wrong output afterwards — a swipe that creates a new
+    -- workspace on the focused monitor, or a hotplug/reorder — and nothing
+    -- brings it back until the next reload. Follow the move event so the
+    -- block invariant holds for the whole session.
+    hl.on("workspace.move_to_monitor", function(ws)
+        if not ws or type(ws.id) ~= "number" then return end
+        rehome_soon(ws.id, ws)
     end)
 end
 
